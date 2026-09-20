@@ -2,8 +2,10 @@ import sqlite3
 import asyncio
 from datetime import datetime, timedelta
 from os.path import curdir
+import os
 
-DB_PATH = "recordatorios.db"
+
+DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "recordatorios.db")
 
 # Guarda las tareas asyncio activas para poder cancelarlas: {id_recordatorio: Task}
 tareas_activas = {}

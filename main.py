@@ -7,11 +7,12 @@ from telegram.ext import (
     CommandHandler,
     ContextTypes,
 )
-from telegram.ext._handlers import commandhandler
 
+from modules.moneda import convertir_moneda
+from modules.noticias import obtener_noticias
 from datetime import datetime
-from clima import obtener_clima
-from recordatorios import (
+from modules.clima import obtener_clima
+from modules.recordatorios import (
     programar_recordatorio,
     inicializar_db,
     restaurar_recordatorios_pendientes,
@@ -32,7 +33,10 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/clima <ciudad> - Consulta el clima\n"
         "/recordar <minutos> <mensaje> - Te aviso en X minutos"
         "/misrecordatorios - Lista tus recordatorios pendientes\n"
-        "/cancelar <ID> - Cancelar un recordatorio"
+        "/cancelar <ID> - Cancelar un recordatorio\n"
+        "/noticias <categoria> - Titulares (businnes, entertaiment,"
+        "general, health, science, sports, technologies)\n"
+        "/moneda <monto> <origen> <destino> - Convierte entre monedas"
     )
 
 
@@ -112,6 +116,37 @@ async def cancelar(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
 
 
+async def noticias(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    categoria = context.args[0] if context.args else "general"
+
+    await update.message.reply_text("Buscando noticias... 🔎")
+    resultado = obtener_noticias(categoria)
+    await update.message.reply_text(resultado)
+
+
+async def moneda(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if len(context.args) < 3:
+        await update.message.reply_text(
+            "Uso: /moneda <monto> <origen> <destino\n"
+            "Ej: /moneda 100 USD CRC"
+
+        )
+        return
+
+    try:
+        monto = float(context.args[0])
+    except ValueError:
+        await update.message.reply_text("El monto debe ser un número. Ej: /moneda 100 USD CRC")
+        return
+
+    origen = context.args[1]
+    destino = context.args[2]
+
+
+    await update.message.reply_text("Consultando tipo de cambio... 💱")
+    resultado = convertir_moneda(monto, origen, destino)
+    await update.message.reply_text(resultado)
+
 
 # --- Main ---
 
@@ -124,6 +159,8 @@ def main():
     app.add_handler(CommandHandler("recordar", recordar))
     app.add_handler(CommandHandler("misrecordatorios", misrecordatorios))
     app.add_handler(CommandHandler("cancelar", cancelar))
+    app.add_handler(CommandHandler("noticias", noticias))
+    app.add_handler(CommandHandler("moneda", moneda))
 
 
     app.job_queue.run_once(
