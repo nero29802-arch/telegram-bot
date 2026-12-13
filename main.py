@@ -12,6 +12,7 @@ from modules.moneda import convertir_moneda
 from modules.noticias import obtener_noticias
 from datetime import datetime
 from modules.clima import obtener_clima
+from modules.qr import generar_qr, MAX_CARACTERES
 from modules.recordatorios import (
     programar_recordatorio,
     inicializar_db,
@@ -37,6 +38,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/noticias <categoria> - Titulares (businnes, entertaiment,"
         "general, health, science, sports, technologies)\n"
         "/moneda <monto> <origen> <destino> - Convierte entre monedas"
+        "/qr <texto o link> - Genera un Código QR"
     )
 
 
@@ -148,6 +150,33 @@ async def moneda(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(resultado)
 
 
+
+async def qr_comando(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.args:
+        await update.message.reply_text(
+            "Uso: /qr <texto o link>\n"
+            "Ej: /qr https://githun.com/nero29802-arch"
+        )
+        return
+
+    texto = " ".join(context.args)
+
+    if len(texto) > MAX_CARACTERES:
+        await update.message.reply_text(
+            f"El texto es muy largo (máximo {MAX_CARACTERES} caracteres."
+        )
+        return
+
+    try:
+        imagen = generar_qr(texto)
+        await update.message.reply_text(
+            photo=imagen,
+            caption=f" QR generado para:\n{texto}"
+        )
+    except Exception as e:
+        await update.message.reply_text(f"No pude gerenar el QR {e}")
+
+
 # --- Main ---
 
 def main():
@@ -161,6 +190,7 @@ def main():
     app.add_handler(CommandHandler("cancelar", cancelar))
     app.add_handler(CommandHandler("noticias", noticias))
     app.add_handler(CommandHandler("moneda", moneda))
+    app.add_handler(CommandHandler("qr, qr_comando"))
 
 
     app.job_queue.run_once(
